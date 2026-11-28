@@ -9,6 +9,9 @@ import { healthRoutes } from "./modules/health/health.routes.ts";
 import { membersRoutes } from "./modules/groups/members.routes.ts";
 import { invitesRoutes } from "./modules/invites/invites.routes.ts";
 import { shoppingListRoutes } from "./modules/shopping-list/shopping-list.routes.ts";
+import { authenticate } from "./plugins/authenticate.ts";
+import { addErrorHandler } from "./plugins/error-handler.ts";
+import { addOriginGuard } from "./plugins/origin-guard.ts";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -26,8 +29,6 @@ declare module "@fastify/jwt" {
   }
 }
 
-const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-
 export function buildApp(db: Db, config: Config, opts: FastifyServerOptions = {}) {
   const app = Fastify(opts);
   app.decorate("db", db);
@@ -44,31 +45,9 @@ export function buildApp(db: Db, config: Config, opts: FastifyServerOptions = {}
     verify: { onlyCookie: true },
   });
 
-  // Never send internal error text to clients: database errors contain the SQL and its params.
-  app.setErrorHandler((err: { statusCode?: number; message: string }, req, reply) => {
-    const status = err.statusCode ?? 500;
-    if (status >= 500) {
-      req.log.error({ err }, "request failed");
-      return reply.code(status).send({ error: "internal" });
-    }
-    return reply.code(status).send({ error: err.message });
-  });
-
-  // CSRF guard (ADR 0001): writes must carry the app's own Origin. Browsers always send it on non-GET requests,
-  // so refusing a missing Origin only affects non-browser clients.
-  app.addHook("onRequest", async (req, reply) => {
-    if (!SAFE_METHODS.has(req.method) && req.headers.origin !== config.APP_ORIGIN) {
-      return reply.code(403).send({ error: "forbidden_origin" });
-    }
-  });
-
-  app.decorate("authenticate", async (req: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await req.jwtVerify();
-    } catch {
-      return reply.code(401).send({ error: "unauthorized" });
-    }
-  });
+  addErrorHandler(app);
+  addOriginGuard(app, config.APP_ORIGIN);
+  app.decorate("authenticate", authenticate);
 
   app.register(healthRoutes);
   app.register(authRoutes);
