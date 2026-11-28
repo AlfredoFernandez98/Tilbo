@@ -72,7 +72,7 @@ Six screens: Offers, Shopping list, Feed, Plan, Group, Settings. Plus login, AI 
 | TypeScript in the API | Node runs `.ts` directly (type stripping), no build step | Fewer tools. Requires `.ts` in imports and no `enum` (`erasableSyntaxOnly`) |
 | Auth | JWT in an httpOnly cookie, passwords with argon2 | See ADR 0001. Decided 14 November 2026 |
 | Test database | PGlite (Postgres 18 in WebAssembly) in tests and locally, until Docker is set up | No Docker yet. Concurrent requests are not tested until we move to real Postgres. Open: Postgres 17 or 18 in production. Decided 14 November 2026 |
-| Tests | Every change that adds or changes behaviour ships with unit tests in the same PR (Vitest). API tests call the routes against an in-memory database | Proves the code works and keeps `main` deployable. Decided 15 November 2026 |
+| Tests | Every change that adds or changes behaviour ships with unit tests in the same PR (Vitest). API tests call the routes against an in-memory database; web components use Testing Library with jsdom | Proves the code works and keeps `main` deployable. Decided 15 November 2026 |
 | ORM | Drizzle | Close to SQL, migrations, easy to use tsvector and pg_trgm |
 | Database | PostgreSQL 17 in Docker | Free, everything in one place, easy to move to managed later |
 | Frontend | React + Vite + TanStack Query + TanStack Router + Tailwind + shadcn/ui | Known stack, type-safe routes, simple state |
