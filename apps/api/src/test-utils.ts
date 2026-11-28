@@ -23,6 +23,8 @@ export async function signupAs(app: FastifyInstance, email: string, name = "Test
   const res = await app.inject({
     method: "POST",
     url: "/api/auth/signup",
+    // Each test user counts as its own client, so the signup rate limit does not apply across users.
+    remoteAddress: email,
     payload: { name, email, password: "correct horse" },
   });
   const session = res.cookies.find((c) => c.name === AUTH_COOKIE);
