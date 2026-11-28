@@ -33,8 +33,9 @@ declare module "@fastify/jwt" {
 
 export function buildApp(db: Db, config: Config, opts: FastifyServerOptions = {}) {
   const app = Fastify({
-    // A malformed URL never reaches the error handler.
-    frameworkErrors: (_err, _req, reply: FastifyReply) => reply.code(400).send({ error: "invalid_request" }),
+    // Malformed and too long URLs never reach the error handler.
+    frameworkErrors: (err, _req, reply: FastifyReply) =>
+      reply.code(err.statusCode ?? 400).send({ error: "invalid_request" }),
     ...opts,
   });
   app.decorate("db", db);
