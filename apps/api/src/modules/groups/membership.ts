@@ -3,14 +3,14 @@ import { GROUP_LIMITS, type GroupResponse } from "@tilbo/shared";
 import type { Db, Tx } from "../../db/client.ts";
 import { groupMembers, groups, users } from "../../db/schema.ts";
 import { HttpError } from "../../lib/http-error.ts";
+import { requireUser } from "../auth/require-user.ts";
 
 // Call inside a transaction before the user joins or creates a group.
 // Locking the user's row serialises that user's concurrent joins, so the limits cannot be raced (hole 8).
 export async function assertUserCanJoin(tx: Tx, userId: string, groupName: string) {
   // Lock order is always user before group, so concurrent joins cannot deadlock.
   const [user] = await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
-  // A valid token for a deleted user is treated as logged out.
-  if (!user) throw new HttpError(401, "unauthorized");
+  requireUser(user);
 
   const [{ value: groupCount } = { value: 0 }] = await tx
     .select({ value: count() })

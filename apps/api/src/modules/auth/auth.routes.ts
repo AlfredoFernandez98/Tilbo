@@ -3,7 +3,10 @@ import { eq, sql } from "drizzle-orm";
 import { hash, verify } from "@node-rs/argon2";
 import { loginBodySchema, signupBodySchema, updateProfileBodySchema, type UserResponse } from "@tilbo/shared";
 import { users } from "../../db/schema.ts";
+import { isUniqueViolation } from "../../lib/db-errors.ts";
+import { HttpError } from "../../lib/http-error.ts";
 import { parse } from "../../lib/validate.ts";
+import { requireUser } from "./require-user.ts";
 
 export const AUTH_COOKIE = "tilbo_session";
 const SEVEN_DAYS_S = 7 * 24 * 60 * 60;
@@ -36,9 +39,7 @@ export async function authRoutes(app: FastifyInstance) {
       await setSession(reply, user!.id);
       return reply.code(201).send(toUser(user!));
     } catch (err) {
-      if ((err as { cause?: { code?: string } }).cause?.code === "23505") {
-        return reply.code(409).send({ error: "email_taken" });
-      }
+      if (isUniqueViolation(err)) throw new HttpError(409, "email_taken");
       throw err;
     }
   });
@@ -47,9 +48,7 @@ export async function authRoutes(app: FastifyInstance) {
     const body = parse(loginBodySchema, req.body);
     const [user] = await app.db.select().from(users).where(sql`lower(${users.email}) = ${body.email}`);
     const ok = await verify(user?.passwordHash ?? dummyHash, body.password);
-    if (!user || !ok) {
-      return reply.code(401).send({ error: "invalid_credentials" });
-    }
+    if (!user || !ok) throw new HttpError(401, "invalid_credentials");
     await setSession(reply, user.id);
     return toUser(user);
   });
@@ -59,17 +58,14 @@ export async function authRoutes(app: FastifyInstance) {
     return reply.code(204).send();
   });
 
-  app.get("/api/auth/me", { onRequest: [app.authenticate] }, async (req, reply) => {
+  app.get("/api/auth/me", { onRequest: [app.authenticate] }, async (req) => {
     const [user] = await app.db.select().from(users).where(eq(users.id, req.user.sub));
-    // A valid token for a deleted user is treated as logged out.
-    if (!user) return reply.code(401).send({ error: "unauthorized" });
-    return toUser(user);
+    return toUser(requireUser(user));
   });
 
-  app.patch("/api/auth/me", { onRequest: [app.authenticate] }, async (req, reply) => {
+  app.patch("/api/auth/me", { onRequest: [app.authenticate] }, async (req) => {
     const body = parse(updateProfileBodySchema, req.body);
     const [user] = await app.db.update(users).set(body).where(eq(users.id, req.user.sub)).returning();
-    if (!user) return reply.code(401).send({ error: "unauthorized" });
-    return toUser(user);
+    return toUser(requireUser(user));
   });
 }
