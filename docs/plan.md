@@ -140,6 +140,7 @@ tilbo/
 │   │   │   ├── jobs/             # import-offers.ts, match-list-items.ts
 │   │   │   ├── db/               # client.ts, schema.ts
 │   │   │   ├── lib/              # small shared helpers
+│   │   │   ├── plugins/          # app-wide: error handler, Origin guard, authenticate
 │   │   │   ├── app.ts            # builds the Fastify app
 │   │   │   ├── config.ts         # env validation with zod
 │   │   │   └── server.ts
