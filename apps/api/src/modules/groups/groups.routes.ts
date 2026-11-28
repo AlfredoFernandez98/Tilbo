@@ -4,7 +4,7 @@ import { createGroupBodySchema, groupIdParamsSchema, updateGroupBodySchema, type
 import { groupMembers, groups, shoppingLists, users } from "../../db/schema.ts";
 import { HttpError } from "../../lib/http-error.ts";
 import { parse } from "../../lib/validate.ts";
-import { assertUserCanJoin, getRole } from "./membership.ts";
+import { assertUserCanJoin, lockGroupAsAdmin, lockGroupAsMember, toGroup } from "./membership.ts";
 
 export async function groupsRoutes(app: FastifyInstance) {
   app.addHook("onRequest", app.authenticate);
@@ -22,14 +22,7 @@ export async function groupsRoutes(app: FastifyInstance) {
       await tx.insert(shoppingLists).values({ groupId: created!.id });
       return created!;
     });
-    const res: GroupResponse = {
-      id: group.id,
-      name: group.name,
-      postalCode: group.postalCode,
-      role: "admin",
-      memberCount: 1,
-    };
-    return reply.code(201).send(res);
+    return reply.code(201).send(toGroup(group, "admin", 1));
   });
 
   // Only the caller's own groups, so groups stay closed to non-members.
@@ -70,10 +63,7 @@ export async function groupsRoutes(app: FastifyInstance) {
         .where(inArray(users.id, memberIds))
         .orderBy(users.id)
         .for("no key update");
-      const [locked] = await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for("update");
-      const role = locked && (await getRole(tx, groupId, req.user.sub));
-      if (!role) throw new HttpError(404, "group_not_found");
-      if (role !== "admin") throw new HttpError(403, "admin_only");
+      await lockGroupAsAdmin(tx, groupId, req.user.sub);
 
       if (body.name !== undefined) {
         const [clash] = await tx
@@ -93,7 +83,7 @@ export async function groupsRoutes(app: FastifyInstance) {
 
       const [updated] = await tx.update(groups).set(body).where(eq(groups.id, groupId)).returning();
       const memberCount = await tx.$count(groupMembers, eq(groupMembers.groupId, groupId));
-      return { id: updated!.id, name: updated!.name, postalCode: updated!.postalCode, role, memberCount };
+      return toGroup(updated!, "admin", memberCount);
     });
   });
 
@@ -105,8 +95,7 @@ export async function groupsRoutes(app: FastifyInstance) {
 
     await app.db.transaction(async (tx) => {
       // Lock the group so two members leaving at once cannot both skip the admin hand-over.
-      await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for("update");
-      if (!(await getRole(tx, groupId, userId))) throw new HttpError(404, "group_not_found");
+      await lockGroupAsMember(tx, groupId, userId);
 
       await tx.delete(groupMembers).where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId)));
 

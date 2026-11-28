@@ -1,10 +1,8 @@
 import { and, count, eq, sql } from "drizzle-orm";
-import { GROUP_LIMITS } from "@tilbo/shared";
-import type { Db } from "../../db/client.ts";
+import { GROUP_LIMITS, type GroupResponse } from "@tilbo/shared";
+import type { Db, Tx } from "../../db/client.ts";
 import { groupMembers, groups, users } from "../../db/schema.ts";
 import { HttpError } from "../../lib/http-error.ts";
-
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 // Call inside a transaction before the user joins or creates a group.
 // Locking the user's row serialises that user's concurrent joins, so the limits cannot be raced (hole 8).
@@ -35,4 +33,25 @@ export async function getRole(db: Db | Tx, groupId: string, userId: string) {
     .from(groupMembers)
     .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId)));
   return row?.role;
+}
+
+// Locks the group row until the transaction ends, so membership cannot change between this check and the write.
+// Non-members get 404, the same as a missing group, so they cannot tell whether it exists.
+export async function lockGroupAsMember(tx: Tx, groupId: string, userId: string) {
+  await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for("update");
+  const role = await getRole(tx, groupId, userId);
+  if (!role) throw new HttpError(404, "group_not_found");
+  return role;
+}
+
+export async function lockGroupAsAdmin(tx: Tx, groupId: string, userId: string) {
+  if ((await lockGroupAsMember(tx, groupId, userId)) !== "admin") throw new HttpError(403, "admin_only");
+}
+
+export function toGroup(
+  group: { id: string; name: string; postalCode: string },
+  role: GroupResponse["role"],
+  memberCount: number,
+): GroupResponse {
+  return { id: group.id, name: group.name, postalCode: group.postalCode, role, memberCount };
 }
