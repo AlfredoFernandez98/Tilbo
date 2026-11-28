@@ -21,7 +21,8 @@ Tilbo is a shared shopping list and offer search. It starts as an app for my fam
 - Every group has a unique technical id
 - Every group has one postal code, which decides which stores and offers the group sees
 - An admin can change the group's name and postal code. The new name must not clash with another group of any member. Decided 15 November 2026
-- Invitation via a shared link that several people can use, expires after 7 days. Email comes later (gap 6)
+- Invitation via a shared link that several people can use, expires after 7 days. Automatic email comes later (gap 6)
+- A new account can only be created with an invite link that a group admin sends by hand, e.g. by email. Not built yet. Open: how the first account is created, and whether this is the group invite or a separate link. Decided 28 November 2026
 - An admin can remove other members. This revokes the group's invite links, so the removed member cannot rejoin with an old link. Decided 15 November 2026
 - The word "Gruppe" is used in the UI for now. It lives in one place in the code, so it can be changed (e.g. to "Kurv")
 
@@ -285,7 +286,7 @@ Created 3 November 2026. Things that must be included, but are not planned in a 
 
 ## 11. Status
 
-Updated 15 November 2026. Current phase: **1. Auth and groups** (core backend done, frontend not started).
+Updated 28 November 2026. Current phase: **1. Auth and groups** (backend done, frontend started).
 
 Phase 0 done 15 November 2026, except turning on Dependabot alerts and security updates in GitHub:
 
@@ -297,17 +298,17 @@ Phase 0 done 15 November 2026, except turning on Dependabot alerts and security 
 - PR template and PR rules (`.github/pull_request_template.md`)
 - Drizzle and a local database (PGlite). `/api/health` checks the database
 
-Done in the backend so far (phases 1 and 2):
+Done so far (phases 1 and 2):
 
-- Signup, login, logout and "me" with an httpOnly cookie (ADR 0001)
-- Create and list groups, invitation link and join, leave a group with admin hand-over
-- Shopping list: list, add, edit, check off and undo
-- 46 API tests, all green
+- Signup, login, logout, "me" and edit profile with an httpOnly cookie (ADR 0001), rate limited
+- Create, list and edit groups, invitation link and join, list and remove members, leave with admin hand-over
+- Shopping list API: list, add, edit, check off and undo
+- Web: sign up, log in and log out, with component tests
 
 Next:
 
-1. Backend: list members, edit group name and postal code, remove a member (admin), edit profile
-2. Frontend: signup and login, groups and invitation, shopping list
+1. Accounts only by invitation (section 1, with its open questions)
+2. Frontend: groups and invitation, shopping list
 3. Offer search (phase 3), when gap 1 is solved
 
 Moved to phase 2 (decided 14 November 2026: we build the app first and deploy before the family needs it):
