@@ -33,8 +33,12 @@ const itemColumns = {
   checkedAt: listItems.checkedAt,
 };
 
+// Lists the fields one by one: POST passes a whole database row, which also holds internal ids.
 const toItem = (row: { id: string; name: string; note: string | null; addedBy: string | null; addedAt: Date; checkedAt: Date | null }): ItemResponse => ({
-  ...row,
+  id: row.id,
+  name: row.name,
+  note: row.note,
+  addedBy: row.addedBy,
   addedAt: row.addedAt.toISOString(),
   checkedAt: row.checkedAt?.toISOString() ?? null,
 });
