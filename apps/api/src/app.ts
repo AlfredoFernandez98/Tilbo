@@ -32,7 +32,11 @@ declare module "@fastify/jwt" {
 }
 
 export function buildApp(db: Db, config: Config, opts: FastifyServerOptions = {}) {
-  const app = Fastify(opts);
+  const app = Fastify({
+    // A malformed URL never reaches the error handler.
+    frameworkErrors: (_err, _req, reply: FastifyReply) => reply.code(400).send({ error: "invalid_request" }),
+    ...opts,
+  });
   app.decorate("db", db);
   app.decorate("config", config);
   // Close the database on shutdown so the PGlite folder is not left half-written.

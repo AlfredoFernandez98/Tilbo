@@ -42,6 +42,8 @@ describe("shopping list", () => {
     const res = await add(anna, { name: "Skyr", note: "den laktosefri" });
     expect(res.statusCode).toBe(201);
     expect(itemResponseSchema.parse(res.json())).toMatchObject({ name: "Skyr", note: "den laktosefri", addedBy: "Anna" });
+    // The schema drops unknown keys, so check the raw reply: no internal ids.
+    expect(Object.keys(res.json()).sort()).toEqual(Object.keys(itemResponseSchema.shape).sort());
 
     const list = await items(ben);
     expect(list.statusCode).toBe(200);
