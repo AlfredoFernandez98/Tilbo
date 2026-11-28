@@ -11,7 +11,7 @@ import {
 import { groupMembers, groups, invites } from "../../db/schema.ts";
 import { HttpError } from "../../lib/http-error.ts";
 import { parse } from "../../lib/validate.ts";
-import { assertUserCanJoin, getRole } from "../groups/membership.ts";
+import { assertUserCanJoin, getRole, lockGroupAsAdmin, toGroup } from "../groups/membership.ts";
 
 const INVITE_DAYS = 7;
 const sha256 = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -27,10 +27,7 @@ export async function invitesRoutes(app: FastifyInstance) {
 
     await app.db.transaction(async (tx) => {
       // Same group lock as leave, so the admin cannot leave (or the group vanish) between check and insert.
-      const [locked] = await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for("update");
-      const role = locked && (await getRole(tx, groupId, req.user.sub));
-      if (!role) throw new HttpError(404, "group_not_found");
-      if (role !== "admin") throw new HttpError(403, "admin_only");
+      await lockGroupAsAdmin(tx, groupId, req.user.sub);
       await tx.insert(invites).values({ groupId, tokenHash: sha256(token), createdBy: req.user.sub, expiresAt });
     });
 
@@ -74,7 +71,7 @@ export async function invitesRoutes(app: FastifyInstance) {
       if (members >= GROUP_LIMITS.maxMembers) throw new HttpError(409, "group_full");
 
       await tx.insert(groupMembers).values({ groupId: group.id, userId, role: "member" });
-      return { id: group.id, ...locked, role: "member", memberCount: members + 1 };
+      return toGroup({ id: group.id, ...locked }, "member", members + 1);
     });
   });
 }

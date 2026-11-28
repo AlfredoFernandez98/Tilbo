@@ -1,10 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { and, asc, eq } from "drizzle-orm";
 import { groupIdParamsSchema, memberParamsSchema, type MemberResponse } from "@tilbo/shared";
-import { groupMembers, groups, invites, users } from "../../db/schema.ts";
+import { groupMembers, invites, users } from "../../db/schema.ts";
 import { HttpError } from "../../lib/http-error.ts";
 import { parse } from "../../lib/validate.ts";
-import { getRole } from "./membership.ts";
+import { getRole, lockGroupAsAdmin } from "./membership.ts";
 
 export async function membersRoutes(app: FastifyInstance) {
   app.addHook("onRequest", app.authenticate);
@@ -30,10 +30,7 @@ export async function membersRoutes(app: FastifyInstance) {
 
     await app.db.transaction(async (tx) => {
       // Same group lock as leave and invite, so membership cannot change between check and delete.
-      const [locked] = await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for("update");
-      const role = locked && (await getRole(tx, groupId, req.user.sub));
-      if (!role) throw new HttpError(404, "group_not_found");
-      if (role !== "admin") throw new HttpError(403, "admin_only");
+      await lockGroupAsAdmin(tx, groupId, req.user.sub);
 
       const removed = await tx
         .delete(groupMembers)
