@@ -40,6 +40,7 @@ describe("auth", () => {
     await signup("anna@example.com");
     const res = await signup("ANNA@example.com");
     expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: "email_taken" });
   });
 
   it("rejects an invalid signup body with 400", async () => {
@@ -61,7 +62,8 @@ describe("auth", () => {
 
     expect(wrong.statusCode).toBe(401);
     expect(unknown.statusCode).toBe(401);
-    expect(wrong.json()).toEqual(unknown.json());
+    expect(wrong.json()).toEqual({ error: "invalid_credentials" });
+    expect(unknown.json()).toEqual(wrong.json());
   });
 
   it("returns the current user from the cookie, and 401 without it", async () => {
@@ -102,6 +104,15 @@ describe("auth", () => {
     const res = await app.inject({ method: "PATCH", url: "/api/auth/me", cookies, payload: { name: "Ghost" } });
 
     expect(res.statusCode).toBe(401);
+  });
+
+  it("treats a valid token for a deleted user as logged out on read", async () => {
+    const cookies = { [AUTH_COOKIE]: sessionCookie(await signup())!.value };
+    await app.db.delete(users);
+    const res = await app.inject({ method: "GET", url: "/api/auth/me", cookies });
+
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toEqual({ error: "unauthorized" });
   });
 
   it("requires login to update the profile", async () => {
