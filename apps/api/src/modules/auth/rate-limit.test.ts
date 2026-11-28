@@ -32,8 +32,9 @@ describe("rate limit", () => {
   });
 
   it("does not limit other routes", async () => {
-    for (let i = 0; i < 20; i++) {
-      expect((await app.inject({ method: "GET", url: "/api/health" })).statusCode).toBe(200);
-    }
+    // A limited route sends this header from the first request.
+    const res = await app.inject({ method: "GET", url: "/api/health" });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["x-ratelimit-limit"]).toBeUndefined();
   });
 });
