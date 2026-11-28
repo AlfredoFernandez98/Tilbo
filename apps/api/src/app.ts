@@ -1,8 +1,10 @@
 import Fastify, { type FastifyReply, type FastifyRequest, type FastifyServerOptions } from "fastify";
 import cookie from "@fastify/cookie";
 import jwt from "@fastify/jwt";
+import rateLimit from "@fastify/rate-limit";
 import type { Config } from "./config.ts";
 import type { Db } from "./db/client.ts";
+import { HttpError } from "./lib/http-error.ts";
 import { AUTH_COOKIE, authRoutes } from "./modules/auth/auth.routes.ts";
 import { groupsRoutes } from "./modules/groups/groups.routes.ts";
 import { healthRoutes } from "./modules/health/health.routes.ts";
@@ -44,6 +46,10 @@ export function buildApp(db: Db, config: Config, opts: FastifyServerOptions = {}
     // Only the cookie, not an Authorization header (ADR 0001).
     verify: { onlyCookie: true },
   });
+
+  // Off by default; routes opt in with config.rateLimit. Counted per client IP, in memory (one process).
+  // shortcut: behind Caddy every request has the proxy's IP, set trustProxy before deploy.
+  app.register(rateLimit, { global: false, errorResponseBuilder: () => new HttpError(429, "too_many_attempts") });
 
   addErrorHandler(app);
   addOriginGuard(app, config.APP_ORIGIN);

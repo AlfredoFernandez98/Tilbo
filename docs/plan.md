@@ -314,4 +314,4 @@ Moved to phase 2 (decided 14 November 2026: we build the app first and deploy be
 - Dockerfiles, Caddy, droplet and deploy workflow (`deploy.yml`). An untested API Dockerfile is on the branch `feat/api-dockerfile`
 - `docker-compose.yml` with Postgres and Vitest against real Postgres (gap 13)
 - Backup off the server (gap 11) and RAM measurement (gap 15)
-- Rate limiting on login and signup, node-postgres instead of PGlite, the Dockerfile must copy `apps/api/drizzle`
+- Set `trustProxy` behind Caddy (the login and signup rate limit counts per client IP), node-postgres instead of PGlite, the Dockerfile must copy `apps/api/drizzle`

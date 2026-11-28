@@ -10,6 +10,9 @@ import { requireUser } from "./require-user.ts";
 
 export const AUTH_COOKIE = "tilbo_session";
 const SEVEN_DAYS_S = 7 * 24 * 60 * 60;
+// Attempts per client IP, to stop password guessing and mass signup.
+export const LOGIN_LIMIT = { max: 10, timeWindow: "15 minutes" };
+export const SIGNUP_LIMIT = { max: 10, timeWindow: "1 hour" };
 
 const toUser = (u: typeof users.$inferSelect): UserResponse => ({ id: u.id, name: u.name, email: u.email });
 
@@ -28,7 +31,7 @@ export async function authRoutes(app: FastifyInstance) {
     });
   }
 
-  app.post("/api/auth/signup", async (req, reply) => {
+  app.post("/api/auth/signup", { config: { rateLimit: SIGNUP_LIMIT } }, async (req, reply) => {
     const body = parse(signupBodySchema, req.body);
     const passwordHash = await hash(body.password);
     try {
@@ -44,7 +47,7 @@ export async function authRoutes(app: FastifyInstance) {
     }
   });
 
-  app.post("/api/auth/login", async (req, reply) => {
+  app.post("/api/auth/login", { config: { rateLimit: LOGIN_LIMIT } }, async (req, reply) => {
     const body = parse(loginBodySchema, req.body);
     const [user] = await app.db.select().from(users).where(sql`lower(${users.email}) = ${body.email}`);
     const ok = await verify(user?.passwordHash ?? dummyHash, body.password);
