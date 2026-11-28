@@ -5,10 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthGate } from "./AuthGate.tsx";
 
 const user = { id: "00000000-0000-4000-8000-000000000001", name: "Anna", email: "anna@example.com" };
-const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+const json = (status: number, body: unknown) => Response.json(body, { status });
 const loggedOut = () => json(401, { error: "unauthorized" });
 
-// Answers each request from the route table; an unknown route fails the test loudly.
+// Answers each request from the route table; an unknown route rejects like a network error.
 function stubApi(routes: Record<string, () => Response>) {
   const fetch = vi.fn(async (path: string, init?: RequestInit) => {
     const route = routes[`${init?.method ?? "GET"} ${path}`];
@@ -32,7 +32,7 @@ function renderGate() {
 }
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const submit = () => fireEvent.submit(screen.getByLabelText("E-mail").closest("form")!);
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 afterEach(() => {
   cleanup();
@@ -73,7 +73,7 @@ describe("AuthGate", () => {
     await screen.findByText("app content");
     client.setQueryData(["private"], "someone's list");
 
-    fireEvent.click(screen.getByRole("button", { name: "Log ud" }));
+    click("Log ud");
 
     await screen.findByRole("heading", { name: "Log ind" });
     expect(screen.queryByText("app content")).toBeNull();
@@ -81,7 +81,38 @@ describe("AuthGate", () => {
   });
 });
 
+describe("AuthGate logout failure", () => {
+  it("keeps the user logged in and says so", async () => {
+    stubApi({ "GET /api/auth/me": () => json(200, user), "POST /api/auth/logout": () => json(500, {}) });
+    renderGate();
+    await screen.findByText("app content");
+
+    click("Log ud");
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Kunne ikke logge ud. Prøv igen");
+    expect(screen.getByText("app content")).toBeTruthy();
+  });
+});
+
 describe("AuthForm", () => {
+  it("logs in, after showing the error for a wrong password", async () => {
+    let correct = false;
+    stubApi({
+      "GET /api/auth/me": loggedOut,
+      "POST /api/auth/login": () => (correct ? json(200, user) : json(401, { error: "invalid_credentials" })),
+    });
+    renderGate();
+    await screen.findByRole("heading", { name: "Log ind" });
+    type("E-mail", "anna@example.com");
+    type("Adgangskode", "wrong password");
+    click("Log ind");
+    expect((await screen.findByRole("alert")).textContent).toBe("Forkert e-mail eller adgangskode");
+
+    correct = true;
+    click("Log ind");
+    await screen.findByText("app content");
+  });
+
   it("explains input the schema rejects without calling the API", async () => {
     const fetch = stubApi({ "GET /api/auth/me": loggedOut });
     renderGate();
@@ -89,7 +120,8 @@ describe("AuthForm", () => {
 
     type("E-mail", "anna@example");
     type("Adgangskode", "correct horse");
-    submit();
+    // Submitted directly: a click would be stopped by the browser's own email check before the schema.
+    fireEvent.submit(screen.getByLabelText("E-mail").closest("form")!);
 
     expect((await screen.findByRole("alert")).textContent).toBe("Tjek felterne og prøv igen");
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -103,7 +135,7 @@ describe("AuthForm", () => {
     type("Navn", "Anna");
     type("E-mail", "anna@example.com");
     type("Adgangskode", "correct horse");
-    submit();
+    click("Opret konto");
 
     await screen.findByText("app content");
     expect(fetch).toHaveBeenCalledWith("/api/auth/signup", expect.objectContaining({ method: "POST" }));
