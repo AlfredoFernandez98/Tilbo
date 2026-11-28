@@ -16,7 +16,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   });
 
   if (isPending) return <p>Indlæser...</p>;
-  if (isError) return <p role="alert">API svarer ikke</p>;
+  // A failed refetch also sets isError; keep the screen when we already know who the user is.
+  if (isError && user === undefined) return <p role="alert">API svarer ikke</p>;
   if (!user) return <AuthForm />;
   return (
     <>

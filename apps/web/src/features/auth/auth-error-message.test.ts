@@ -10,6 +10,10 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage("email_taken")).toBe("Der findes allerede en konto med den e-mail");
   });
 
+  it("asks the user to check the fields", () => {
+    expect(authErrorMessage("invalid_input")).toBe("Tjek felterne og prøv igen");
+  });
+
   it("falls back to a generic message for unknown codes", () => {
     expect(authErrorMessage("API returned 502")).toBe("Noget gik galt. Prøv igen");
   });

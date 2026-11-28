@@ -10,7 +10,15 @@ export function AuthForm() {
   const mutation = useMutation({
     mutationFn: async (form: FormData) => {
       const fields = Object.fromEntries(form);
-      return isSignup ? signup(signupBodySchema.parse(fields)) : login(loginBodySchema.parse(fields));
+      // The schemas are stricter than the browser's own field checks.
+      if (isSignup) {
+        const body = signupBodySchema.safeParse(fields);
+        if (!body.success) throw new Error("invalid_input");
+        return signup(body.data);
+      }
+      const body = loginBodySchema.safeParse(fields);
+      if (!body.success) throw new Error("invalid_input");
+      return login(body.data);
     },
     onSuccess: (user) => queryClient.setQueryData(["me"], user),
   });
