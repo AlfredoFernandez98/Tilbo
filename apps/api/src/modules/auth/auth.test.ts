@@ -106,6 +106,15 @@ describe("auth", () => {
     expect(res.statusCode).toBe(401);
   });
 
+  it("treats a valid token for a deleted user as logged out on read", async () => {
+    const cookies = { [AUTH_COOKIE]: sessionCookie(await signup())!.value };
+    await app.db.delete(users);
+    const res = await app.inject({ method: "GET", url: "/api/auth/me", cookies });
+
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toEqual({ error: "unauthorized" });
+  });
+
   it("requires login to update the profile", async () => {
     const res = await app.inject({ method: "PATCH", url: "/api/auth/me", payload: { name: "Eve" } });
     expect(res.statusCode).toBe(401);
