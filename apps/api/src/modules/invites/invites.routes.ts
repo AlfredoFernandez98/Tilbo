@@ -8,7 +8,7 @@ import {
   type GroupResponse,
   type InviteResponse,
 } from "@tilbo/shared";
-import { groupMembers, groups, invites } from "../../db/schema.ts";
+import { groupMembers, groups, invites, users } from "../../db/schema.ts";
 import { HttpError } from "../../lib/http-error.ts";
 import { parse } from "../../lib/validate.ts";
 import { assertUserCanJoin, getRole, lockGroupAsAdmin, toGroup } from "../groups/membership.ts";
@@ -50,9 +50,11 @@ export async function invitesRoutes(app: FastifyInstance) {
       // Unknown and expired links look the same.
       if (!group) throw new HttpError(404, "invite_not_found");
 
+      // Lock the user before the membership check, so a double accept waits here and then gets already_member.
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
       if (await getRole(tx, group.id, userId)) throw new HttpError(409, "already_member");
 
-      // Locks the user row first, then the group row: always this order, so no deadlocks.
+      // User row first, then the group row: always this order, so no deadlocks.
       await assertUserCanJoin(tx, userId, group.name);
       const [locked] = await tx
         .select({ name: groups.name, postalCode: groups.postalCode })

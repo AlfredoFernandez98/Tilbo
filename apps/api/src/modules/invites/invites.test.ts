@@ -81,6 +81,17 @@ describe("invites", () => {
     expect(res.json()).toEqual({ error: "already_member" });
   });
 
+  // PGlite runs one transaction at a time, so this cannot prove the row lock; real Postgres must (gap 13).
+  it("answers already_member to the second of two accepts at once", async () => {
+    const ben = await signupAs(app, "ben@example.com");
+    const token = await newToken();
+
+    const replies = await Promise.all([accept(ben, token), accept(ben, token)]);
+
+    expect(replies.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    expect(replies.find((r) => r.statusCode === 409)!.json()).toEqual({ error: "already_member" });
+  });
+
   it("rejects joining when the user already has a group with the same name", async () => {
     const ben = await signupAs(app, "ben@example.com");
     await createGroup(ben, "HOME");
