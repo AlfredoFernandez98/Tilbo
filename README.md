@@ -6,18 +6,21 @@ A shared shopping list and offer search for the family.
 - Search this week's offers from Danish shops
 - See where the items on the list are cheapest
 
-Status: phase 0 (foundation) in progress. See [docs/plan.md](docs/plan.md) (in Danish for now).
+Status: phase 1 (auth and groups) in progress. The API has accounts, groups, invitations and the shopping list; the web app has sign up and log in. Offer search is not built yet. See [docs/plan.md](docs/plan.md).
 
 ## Stack
 
-Node 24, TypeScript, Fastify, Drizzle, PostgreSQL, React, Vite, Tailwind, shadcn/ui. pnpm monorepo. Docker Compose and Caddy on DigitalOcean.
+Node 24, TypeScript, Fastify, Drizzle, React, Vite, TanStack Query. pnpm monorepo. The database is PGlite for now.
+
+Planned: PostgreSQL, TanStack Router, Zustand, Tailwind, shadcn/ui, and Docker Compose with Caddy on DigitalOcean.
 
 ## Run locally
 
-Needs Node 24 (see `.nvmrc`, e.g. via `fnm`) and pnpm via `corepack enable pnpm`.
+Needs Node 24.15 or a later 24.x (see `.nvmrc`, e.g. via `fnm`) and pnpm via `corepack enable pnpm`.
 
 ```bash
 pnpm install
+cp .env.example .env   # then set JWT_SECRET, e.g. openssl rand -base64 48
 pnpm dev
 ```
 
@@ -25,8 +28,6 @@ pnpm dev
 - API: http://localhost:3000/api/health
 
 Check everything: `pnpm typecheck && pnpm test && pnpm build`.
-
-Database (`docker compose up -d db`) comes later in phase 0.
 
 ## Folders
 
