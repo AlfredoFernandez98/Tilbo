@@ -1,6 +1,6 @@
 # Tilbo: plan
 
-Last updated: 15 November 2026
+Last updated: 28 November 2026
 
 Tilbo is a shared shopping list and offer search. It starts as an app for my family, but is built so more groups can join, and so it can be published as a real app later.
 
@@ -229,6 +229,7 @@ Matching the shopping list to offers: normalise names (lower case, remove quanti
 - Check whether `tilbo.dk`, the app name and the trademark are free
 - Postgres 17 or 18 in production (PGlite runs 18)
 - Whether an item's name and note can be edited after it is added. The API allows it; section 1 does not mention it
+- Invite-only signup: the first account, and whether it is the group invite (section 1)
 - The gaps in section 9
 
 ## 9. Gaps and recommendations
@@ -286,7 +287,7 @@ Created 3 November 2026. Things that must be included, but are not planned in a 
 
 ## 11. Status
 
-Updated 28 November 2026. Current phase: **1. Auth and groups** (backend done, frontend started).
+Updated 28 November 2026. Current phase: **1. Auth and groups** (backend done except invite-only signup, frontend started).
 
 Phase 0 done 15 November 2026, except turning on Dependabot alerts and security updates in GitHub:
 
@@ -300,7 +301,7 @@ Phase 0 done 15 November 2026, except turning on Dependabot alerts and security 
 
 Done so far (phases 1 and 2):
 
-- Signup, login, logout, "me" and edit profile with an httpOnly cookie (ADR 0001), rate limited
+- Signup, login, logout, "me" and edit profile with an httpOnly cookie (ADR 0001). Signup and login are rate limited
 - Create, list and edit groups, invitation link and join, list and remove members, leave with admin hand-over
 - Shopping list API: list, add, edit, check off and undo
 - Web: sign up, log in and log out, with component tests
@@ -316,4 +317,4 @@ Moved to phase 2 (decided 14 November 2026: we build the app first and deploy be
 - Dockerfiles, Caddy, droplet and deploy workflow (`deploy.yml`). An untested API Dockerfile is on the branch `feat/api-dockerfile`
 - `docker-compose.yml` with Postgres and Vitest against real Postgres (gap 13)
 - Backup off the server (gap 11) and RAM measurement (gap 15)
-- Set `trustProxy` behind Caddy (the login and signup rate limit counts per client IP), node-postgres instead of PGlite, the Dockerfile must copy `apps/api/drizzle`
+- Set `APP_ORIGIN` in production (otherwise every write gets 403). Set `trustProxy` behind Caddy (the login and signup rate limit counts per client IP), node-postgres instead of PGlite, the Dockerfile must copy `apps/api/drizzle`

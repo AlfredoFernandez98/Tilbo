@@ -6,13 +6,13 @@ A shared shopping list and offer search for the family.
 - Search this week's offers from Danish shops
 - See where the items on the list are cheapest
 
-Status: phase 1 (auth and groups) in progress. The API has accounts, groups, invitations and the shopping list; the web app has sign up and log in. Offer search is not built yet. See [docs/plan.md](docs/plan.md) (in Danish for now).
+Status: phase 1 (auth and groups) in progress. The API has accounts, groups, invitations and the shopping list; the web app has sign up and log in. Offer search is not built yet. See [docs/plan.md](docs/plan.md).
 
 ## Stack
 
 Node 24, TypeScript, Fastify, Drizzle, React, Vite, TanStack Query. pnpm monorepo. The database is PGlite for now.
 
-Planned: PostgreSQL, Tailwind, shadcn/ui, and Docker Compose with Caddy on DigitalOcean.
+Planned: PostgreSQL, TanStack Router, Zustand, Tailwind, shadcn/ui, and Docker Compose with Caddy on DigitalOcean.
 
 ## Run locally
 
